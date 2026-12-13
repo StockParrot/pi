@@ -14,6 +14,8 @@ function radiusOAuthCredential(gatewayBaseUrl: string) {
 		access: "access-token",
 		refresh: "refresh-token",
 		expires: Date.now() + 60 * 60 * 1000,
+		// A legacy catalog is trusted only when its credential names this provider's gateway.
+		gateway: "https://radius.pi.dev",
 		gatewayConfig: radiusConfig(gatewayBaseUrl),
 	};
 }
@@ -49,6 +51,20 @@ afterEach(() => {
 });
 
 describe("Radius provider", () => {
+	it("does not restore a legacy catalog whose credential has no gateway", async () => {
+		const { gateway: _gateway, ...credential } = radiusOAuthCredential("https://radius.example.com/v1");
+		const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected catalog fetch"));
+		const runtime = await ModelRuntime.create({
+			credentials: AuthStorage.inMemory({ [RADIUS_PROVIDER_ID]: credential }),
+			modelsStore: new InMemoryModelsStore(),
+			modelsPath: null,
+			allowModelNetwork: false,
+		});
+
+		expect(runtime.getModel(RADIUS_PROVIDER_ID, "auto")).toBeUndefined();
+		expect(fetchSpy).not.toHaveBeenCalled();
+	});
+
 	it("restores the legacy credential catalog without network access", async () => {
 		const runtime = await ModelRuntime.create({
 			credentials: AuthStorage.inMemory({
