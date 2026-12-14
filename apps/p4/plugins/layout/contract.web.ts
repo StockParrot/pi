@@ -2,16 +2,15 @@
 // the pane layout every view places (`PaneLayout`: its panes, and a tree of splits and tab groups the host keeps as
 // JSON), what a host does with that tree itself (plain data and pure functions: make one, open, activate, move, split
 // or close panes, keep only known ones, read one back from storage), how a component outside a layout starts a drag a
-// layout may accept (`startPaneDrag`), and each grid's arrangement, per person, device and host (`useStoredGrid`, a
-// page slot the base keeps). Dragging
-// and resizing are the component's; which panes close, and what the history does then, is the host's (`onClose`).
+// layout may accept (`startPaneDrag`). A host keeps its tree where it wants it to last (a stored page slot of its own,
+// read back with `parsePaneTree`). Dragging and resizing are the component's; which panes close, and what the history
+// does then, is the host's (`onClose`).
 
 import type { ComponentType, ReactNode } from "react";
 import type { PaneDrop } from "./pane-drag.ts";
 import { layoutPlugin } from "./plugin.ts";
 import type { PaneEdge, PaneGroupId, PaneId, PaneNode } from "./tree.ts";
 
-export { type StoredGrid, useStoredGrid } from "./grid-store.ts";
 // The plugin's message catalog, for translations (`translations-de`).
 export { messages } from "./messages.ts";
 export { type PaneDrop, startPaneDrag } from "./pane-drag.ts";
@@ -51,11 +50,21 @@ export type Pane = {
 };
 
 /**
+ * Marks a control inside a pane that opens something (another view, a file, a conversation, a sheet: a step) and must
+ * stay a button: a press on it is that open alone, its pane not focused first (target §21, "The pane grid"). A link
+ * (`a[href]`) is one already. Spread on the control: `<button {...PANE_OPENS} onClick={open}>`. An open control left
+ * unmarked keeps the press's focus: its replace first, so Back from what it opened skips the view shown before.
+ */
+export const PANE_OPENS = { "data-pane-opens": "" } as const;
+
+/**
  * How the person chose another pane, which says what the host's history does (target §21, "The pane grid"): `tab`, by
  * its tab, a pick from the band's "+n", or on a phone its chip or a swipe to it, a history step (the host pushes its
- * address); `press`, by a press inside it (its header or body, a layout nested in it included) while another pane had
- * the focus, the focus moved in place (the host replaces its address), so a press that then opens something is one
- * step, not two. A press in the focused pane calls nothing. A press in a layout nested in a pane calls the inner host
+ * address); `press`, by a press of the primary button inside it (its header or body, a layout nested in it included;
+ * a middle or right press moves no focus) while another pane had
+ * the focus, the focus moved in place (the host replaces its address). A press on an open (a link, a control marked
+ * with `PANE_OPENS`) calls nothing: it is that open alone, its step the only one, so Back returns to what was shown. A
+ * press in the focused pane calls nothing. A press in a layout nested in a pane calls the inner host
  * first, then the outer one, so the outer host replaces once, with what the inner pane's host made of its piece; a
  * nested layout's tabs and dividers are its own (its tab's step focuses the outer pane through its host). The focused
  * pane is the one the host's `focused` names now: a press on it is ignored also while the host's move to another pane

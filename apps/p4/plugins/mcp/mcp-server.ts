@@ -26,7 +26,6 @@ import { McpSignInSources } from "./contract.server.ts";
 import { McpServerKind, type McpTransport } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { MCP_FLOW } from "./own.ts";
-import { browserOriginOf } from "./sign-in-http.ts";
 import { McpSignIns } from "./sign-ins.ts";
 import { McpStore } from "./store.ts";
 
@@ -41,8 +40,8 @@ export function serveMcpServer(host: FacetHost<P4Principal>): void {
 			// Pinned for this object: loaded before it goes live, kept while it lives.
 			const stored = store.servers.at(thing);
 			/** Refuses a change of a server whose address and sign-in its source keeps. */
-			const unsourced = async (ctx: Ctx<P4Principal>) => {
-				if ((await store.servers.get(thing, ctx))?.source === "") return;
+			const unsourced = async (_ctx: Ctx<P4Principal>) => {
+				if (stored.value.source === "") return;
 				throw invalid("args", `mcp: ${thing}'s address and sign-in are its sign-in source's`, {
 					message: messages.message("sourceFixed"),
 				});
@@ -67,12 +66,17 @@ export function serveMcpServer(host: FacetHost<P4Principal>): void {
 				},
 				reconnect: (ctx) => connection.reconnect(ctx),
 				startSignIn: async ({ method }, ctx) => {
-					// Both starts go through Edit. Only the authenticated HTTP route can add an origin.
 					await unsourced(ctx);
 					const sign = await ctx.get(CredentialSignIns, { person: personOf(caller) });
-					const browserOrigin = browserOriginOf(ctx);
+					// The page's origin is Chord's admission of its link, never the page's input.
+					const { admittedOrigin } = ctx;
 					return sign.start(
-						{ flow: MCP_FLOW, method, thing, ...(browserOrigin === undefined ? {} : { browserOrigin }) },
+						{
+							flow: MCP_FLOW,
+							method,
+							thing,
+							...(admittedOrigin === undefined ? {} : { browserOrigin: admittedOrigin }),
+						},
 						ctx,
 					);
 				},

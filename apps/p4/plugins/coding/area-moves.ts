@@ -8,7 +8,8 @@
 // it).
 //
 // On a desktop focusing a view (its tab, a toggle, an open with the focus, an entry's `go`) is a history step, but a
-// press inside a view focuses it in place (a replace: a press that then opens something is one step, not two);
+// press inside a view focuses it in place (a replace; a press on an open, a link or a control marked `PANE_OPENS`,
+// focuses nothing: that open is the one step);
 // closing one is a replace (the focus goes to its neighbour, else the transcript); the agent's open without the focus,
 // drags, splits and resizes write the stored area only. On a phone one view shows at a time: from the transcript to a
 // view, or back to it, is a step; from one view to another a replace, so Back from any view lands on the transcript;
@@ -20,16 +21,9 @@
 import type { ThingId } from "@earendil-works/p4/v1";
 import type { ConversationKey } from "@earendil-works/p4/v1/harness";
 import { type SidePartToken, useNarrowViewport, useScreenId, type ViewRoute } from "@earendil-works/p4/v1/web";
-import {
-	groupOf,
-	keepPanes,
-	type PaneFocus,
-	type PaneId,
-	type PaneNode,
-	type StoredGrid,
-} from "@earendil-works/p4/v1/web/layout";
+import { groupOf, keepPanes, type PaneFocus, type PaneId, type PaneNode } from "@earendil-works/p4/v1/web/layout";
 import type { SessionSide, SideOpenOptions, SidePlacement } from "@earendil-works/p4/v1/web/transcript";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { type CodingRoute, MAIN } from "./app-route.ts";
 import {
 	type AreaFocus,
@@ -39,6 +33,7 @@ import {
 	closeViews,
 	openView,
 	paneOfView,
+	type StoredArea,
 	samePiece,
 	seen,
 	TRANSCRIPT,
@@ -92,7 +87,7 @@ export function useAreaMoves(
 	route: ViewRoute<CodingRoute>,
 	conversation: ConversationKey | null,
 	entries: readonly SidePart[],
-	[stored, setStored]: StoredGrid<AreaGrid>,
+	[stored, setStored]: StoredArea,
 ): AreaMoves {
 	const narrow = useNarrowViewport();
 	const asked = focusOfRoute(route);
@@ -104,17 +99,15 @@ export function useAreaMoves(
 	useEffect(() => {
 		if (missing) route.replace(transcriptRoute(conversation));
 	}, [missing, route, conversation]);
-	// The focused view's stored state follows the address: written once it differs (a write per change, not per render).
-	useEffect(() => {
-		if (grid !== stored) setStored(grid);
-	}, [grid, stored, setStored]);
-	// What the actions read: set by each render; the area's changes made before the next render compose. A view the
-	// actions last moved the focus to stays pending while the route and the history entry are the ones they moved from
-	// (its move may wait behind a traversal of the history owner's): that view's own piece moves meanwhile (a press, then
-	// a button's replace in it) go to the route, composing with the move. Only those: the focus the actions compare a
-	// new choice with is the route's, so a move dropped (the person's Back) or refused never keeps the next choice from
-	// being made. The limit: the page isn't told of a refused write, so after the browser refuses a press's move the
-	// pressed view stays pending, and its own later replace (without a press) can still take the address.
+	// What the actions read: set at each commit (never during a render that may be thrown away), before any view's
+	// passive effect, so an action a view takes as it shows (`seen`) composes with the address's grid; the area's changes
+	// made before the next commit compose. A view the actions last moved the focus to stays pending while the route and
+	// the history entry are the ones they moved from (its move may wait behind a traversal of the history owner's): that
+	// view's own piece moves meanwhile (a press, then a button's replace in it) go to the route, composing with the move.
+	// Only those: the focus the actions compare a new choice with is the route's, so a move dropped (the person's Back) or
+	// refused never keeps the next choice from being made. The limit: the page isn't told of a refused write, so after
+	// the browser refuses a press's move the pressed view stays pending, and its own later replace (without a press) can
+	// still take the address.
 	const screen = useScreenId();
 	const latest = useRef<Latest>({
 		grid,
@@ -127,9 +120,20 @@ export function useAreaMoves(
 		narrow,
 		entries,
 	});
-	const kept = latest.current.pending;
-	const pending = kept?.route === route && kept.screen === screen ? kept : undefined;
-	latest.current = { grid, focused, pending, route, screen, conversation, setStored, narrow, entries };
+	// The grid the last commit left the actions: an action's write since that this render's `stored` doesn't have yet is
+	// newer than this render's grid.
+	const committed = useRef(grid);
+	useLayoutEffect(() => {
+		const acted = latest.current.grid !== committed.current && latest.current.grid !== stored;
+		const kept = latest.current.pending;
+		const pending = kept?.route === route && kept.screen === screen ? kept : undefined;
+		const now = acted ? latest.current.grid : grid;
+		latest.current = { grid: now, focused, pending, route, screen, conversation, setStored, narrow, entries };
+		committed.current = now;
+		// The focused view's stored state follows the address: written once it differs (a write per change, not per
+		// render), and never over a grid an action changed since.
+		if (!acted && grid !== stored) setStored(grid);
+	});
 	const act = useMemo(() => areaActions(latest), []);
 	const side = useMemo<SessionSide>(
 		() => ({

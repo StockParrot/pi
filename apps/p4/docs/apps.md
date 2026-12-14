@@ -133,16 +133,24 @@ never replaced. It draws every listed app as tiles (`AppTiles`, `/v1/web/chrome`
   expanded state says what is shown): the title bar stays as it is, the rail keeps the person's initial and ⚙ one above
   the other, each named in a tooltip, the list hidden but kept mounted (its folds and scroll position wait for its
   return), so the main area takes the room; nothing animates, and nothing is a history step. In the expanded sidebar,
-  New follows the session rows: plus and status mark share a centre; the labels start together. When expanded, the
-  border is a splitter: drag it or use the arrow keys to resize. Reopening restores that width, kept per browser
-  (`coding/rail-width.ts`); the compact rail has no splitter. The collapse choice is kept per person on the device
-  (`useStoredGrid`, its own record beside the things switch: a window's width is the device's). A phone has no
-  collapse: the drawer is already out of the way.
+  New takes the rail's top row and follows the session rows: plus and status mark share a centre; the labels start
+  together. When expanded, the border is a splitter: drag it or use the arrow keys to resize. Reopening restores that
+  width, kept per person on the device (`coding/rail-width.ts`, a stored page slot set as a drag ends; a width dragged
+  to 0 is kept as 0, the stylesheet's minimum showing); the compact rail has no splitter. The collapse choice is kept
+  per person on the device (a stored page slot of its own beside the things switch: a window's width is the device's). A
+  phone has no collapse: the drawer is already out of the way.
+- **The rail's foot** (`coding/rail-foot.tsx`; on a phone the drawer's): the person, then the things switch, then ⚙.
+  The things switch is an icon toggle (`LayersIcon`), pressed while the tree shows each level's things, its name and
+  tooltip saying what a press does ("Show things" / "Hide things"), as the sidebar's control does; it writes the rail's
+  stored switch (`coding/rail-switches.ts`) through the model (`showThings`, `setShowThings`, which the frame passes
+  the foot). The collapsed sidebar's compact foot leaves it out: there is no list to fill.
 - **A session's area** (the coding app's): the transcript and the views opened there (the side entries of
-  `SessionParts`, things) in the layout plugin's pane grid, stored per session with `useStoredGrid`, the focused view
+  `SessionParts`, things) in the layout plugin's pane grid, stored per session in the coding plugin's page slot
+  `pi.coding.area` (`area-grid.ts`), the focused view
   and its piece in the app's piece (`~side/<part>/…`, `~thing/<thing>/…`); on a phone one view under a strip of chips,
-  Back from a view landing on Chat (target §20, "The session's area"). Another app keeps its own grids the same way:
-  `useStoredGrid(key)` per what it shows, dropping a key whose target it meets denied.
+  Back from a view landing on Chat (target §20, "The session's area"). Another app keeps its own grids the same way: a
+  stored page slot of its own, a part per what it shows (read back with `parsePaneTree`), removing a part whose target
+  it meets denied.
 
 ### Where a move goes
 
@@ -214,25 +222,32 @@ does the same as Close. The title bar's gear opens settings for the
 current project, session or thing. Only Settings shows a path: `Settings › Global › p3 › Deploy fix`. The ancestors
 the reader is present in link to their Settings (in a menu when space runs out); the current name can be changed
 in place. Back undoes one move. Close returns to the view where the reader entered Settings, even after changing
-levels. With no previous view it shows the target's ordinary view or, for a target with none, the app's start.
+levels. With no previous view it shows the target's ordinary view or, for a target with none, the app's start. A
+thing's Settings has Rename in its Manage, which starts the path's name's edit in place (one rename, the title's), and
+Move… and Delete (`codingManage`); a place's leaves Move, Archive and Delete to its rail row's ⋯.
 
 The path comes from `AppProps.path`, not a hold per ancestor. A host showing it wraps `Settings` in
-`SettingsNavigation.Provider` (`/v1/web/things`, value `"path"`) instead of also showing the face's parent link.
-The row sheet and New here open a thing's Settings explicitly; Open is a separate action for its content.
+`SettingsNavigation.Provider` (`/v1/web/things`, value `"path"`) instead of also showing the face's parent link, and
+the path's name (`ThingTitle`) and the face in one `ThingTitleScope.Provider` (`/v1/web/things`, value
+`useThingTitleScope()`), where the face's Rename row finds the title it starts.
+A thing's row on a place's face and New here open the thing's Settings; the row's ⋯ opens its sheet, where Open is a
+separate action for its content.
 
 A place's **Things** list groups local and inherited things together by kind or interface, then sorts the rows
 alphabetically by displayed name. Only individual inherited things show a small, muted origin, e.g. `Session defaults
-(from webshop)`. A group shows its name and count; its sheet labels each inherited item. New here ends the list.
+(from webshop)`. A group shows its name and count and folds open in place, each inherited item labelled. New here
+ends the list.
 Inherit things follows it, then Disabled here with the count and the option to enable individual things.
 
 An app's settings are best the base's Settings face (`Settings`, target §18; §20 "A place's Settings"): an app that
 declares its Settings piece (`appView`'s `settingsPiece`) draws every Settings face opened while it shows in its own main
 area, as the coding app does. **An app with Move, Archive and Delete of its own** (a rail's ⋯, row sheets) passes the
 Manage rows it still wants on the face: `<Settings target={target} manage={["opensWith", "inheritThings"]} />` (the
-coding app's `CODING_MANAGE`), so the face doesn't repeat them; an app with no other way to archive or delete (a game
+coding app's place faces, `codingManage`: every place has its rail row's ⋯, a thing only with things shown, so a
+thing's face keeps Move and Delete), so the face doesn't repeat them; an app with no other way to archive or delete (a game
 lab, a page no app draws) passes nothing and gets every row the kind's face allows (target §5 `face`, §8). Never a
 choice of what makes sense for a kind: that is the kind's `face`. An app that draws a settings screen of its own applies the face's rules below through
-the things layer's rule set, `overrideStateOf` and `onePerPlaceStateOf` (`/v1/web`; the add sheet's offers use it):
+the things layer's rule set, `overrideStateOf` (`/v1/web`; the add sheet's offers use it):
 1. **Read the effective value:** one whole management listing of the level (nearest last); per `override` kind
    (`ThingKindsView`), the last row the reader is let in on and not hidden there applies, labelled with `FromLabel`.
 2. **Write only at the level.** A thing from above shows its Settings part read-only (`ThingPart`'s `readOnly`).
@@ -268,13 +283,17 @@ redesign (Max's and Ramiz's) changes views and CSS only, never the rules, the da
   each holding what it reads (`useLevel` for an open level no row holds, the root's and an inert one's; `usePathLevel`
   for a place its row holds that the address opened, its children read; `useRowLevel` for one the person opened, its
   children watched; `useFacts` for a place row's own facts and an open menu's levels; `useThings`, `useGrouping` with
-  things on), so the rail is plain recursion: a component per open level, a fold unmounting it. What the main area
-  shows and how each level stands is the model's `state` (`RailState`), hooks each row reads on its own, so a click or
-  a fold renders only the rows whose answer changed. The
+  things on), each answering its hold's states (`LevelAnswer`: loading, unavailable, failed, ready), so a level refused
+  or failed says so and only one on its way draws as loading; an open level reads only what it draws (`HeldLevel`:
+  its path, whether the reader is present there, its children). The rail is plain recursion: a component per open
+  level, a fold unmounting it. What the main area shows (`RailSelection`: a workspace, or a thing at the place it is
+  shown in) and how each level stands (a page slot per root and level, so a plugin reload keeps the folds) is the
+  model's `state` (`RailState`), hooks each row reads on its own, so a click or a fold renders only the rows whose
+  answer changed. The
   model turns their answers into everything a view needs: sections in order, a level's rows (`level(held)`), its
   things (`things(...)`), looks, links (`linkOf`: the row's target by id, `useLinks().href`), the app a place opens in
   (`opensIn(row, facts)`), `newIn`, `settingsOf`, and the menus (`model.menus`: `levelsOf(row)` names what an open
-  menu holds, `menu(row, levels)` its items, each call the granted tick's own).
+  menu holds, `menu(row, levels)` its items, each call the granted tick's own, a move to a target a link item).
 - **Views:** `RailView`, `RailRowView`, component tokens; a plugin replaces one
   with `self.contribute(Components, [componentOf(RailView, MyRail, { replaces: true })])` (a declared replacement wins
   over the built-in one, the first in plugin order among replacements; without `replaces` the coding plugin's own,
@@ -389,7 +408,8 @@ itself is keyed by the one it shows: [page.md "Memo and keys"](page.md#memo-and-
   `coding/session-area.tsx` and `coding/session-strip.tsx` (desktop grid, phone strip); `things/add-thing.tsx` (`AddThing`'s `added`: a late make opens nothing).
 - Settings screens: `things/workspace-settings.tsx` (a place's Settings face: Things by kind, only the
   effective `override`), `src/things/override-state.ts` (`overrideStateOf`, for an app's own screen),
-  `coding/settings-header.tsx` (the path), `coding/settings-route.tsx` (where Close returns from `~settings`).
+  `coding/settings-header.tsx` (the path), `coding/settings-route.tsx` (where Close returns from `~settings`;
+  `codingManage`, the Manage rows by target).
 - Once per Pi: `coding/starter.ts` (Pi's Opens with set while `null`, a record), `coding/test/starter.test.ts`.
 
 ## Where to read next

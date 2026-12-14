@@ -1901,9 +1901,9 @@ builds it.
      - **A level is a hold:** `Workspace` gains `children` (the workspaces right below the caller is present in or on
        their way through, `ChildRow`s, whole and live, followed only while watched: watching it is expanding the node,
        and which nodes are open is page state), and `info` becomes tagged by `present`, a present one with its row's
-       facts. `useChildren`, `useRoots`, `ChildrenList` and `RootsList` go: the caller's topmost places are Pi's
-       children, `useWorkspace()` holding Pi (`""` on the wire, whatever Pi's id: Chord's params take no optional
-       field). Rejected: a tree object with a toggle, a per-node hook.
+       facts (amended by 269: the facts are `activity`, apart from `info`). `useChildren`, `useRoots`, `ChildrenList`
+       and `RootsList` go: the caller's topmost places are Pi's children, `useWorkspace()` holding Pi (`""` on the wire,
+       whatever Pi's id: Chord's params take no optional field). Rejected: a tree object with a toggle, a per-node hook.
      - **Small lists come whole:** a workspace's things, its management listing, its linkable things, its people, the
        people and groups picker and a level are each one Chord list read whole over the World's ordered source, one
        object per question and caller, no screen id, no window; the page sorts and filters them (`compareNames`,
@@ -2611,13 +2611,15 @@ builds it.
      - **A thing from above** (Mario, 2026-12-06, rule (c) with Armin's companions): a thing living at L opened through
        X below L has `roleAt(X) = none ? none : max(min(roleAt(X), Participant), roleAt(L))`, a row on the thing itself
        counting on the L side, and a None the thing's own rows decide for the party taking them out from every side, an
-       Admin row from above still passing it (Mario, 2026-12-07); rows below a thing's place let a party use and
-       change it, never configure it, and without presence at X nothing comes through X. With it: one thing of an
-       `override` kind can't be hidden by itself ("different here" is Override here, a make; superseded by 235: hiding
-       one hides its kind from above there), while a quiet place hides it with everything from above and showing a
-       chosen one brings it back, the nearest shown applying (Mario, 2026-12-06 late); instructions and skills add up (`override: false`), instructions at most one per place
-       (`onePerPlace`, item 229); an agent's lists mark which override applies (`inEffect`, `overrides`); an agent may
-       `request` at places above its session. One function of the things layer. "Fixed below" (a place fixing a thing for everything below it) is postponed.
+       Admin row from above still passing it (Mario, 2026-12-07); rows below a thing's place let a party use and change
+       it, never configure it, and without presence at X nothing comes through X. With it: one thing of an `override`
+       kind can't be hidden by itself ("different here" is Override here, a make; superseded by 235: hiding one hides
+       its kind from above there), while a quiet place hides it with everything from above and showing a chosen one
+       brings it back, the nearest shown applying (Mario, 2026-12-06 late); instructions and skills add up (`override:
+       false`), instructions at most one per place (`onePerPlace`, item 229; superseded by 268: any number per place);
+       an agent's lists mark which override applies (`inEffect`, `overrides`); an agent may `request` at places above
+       its session. One function of the things layer. "Fixed below" (a place fixing a thing for everything below it) is
+       postponed.
      - **Linking is dropped** (Mario, 2026-12-06): every thing lives in one place; it is here or from above, never both.
        Gone: link and unlink, `linkable`, the linkable list, per-link answers, presence through several links, "the last
        unlink deletes" (removing is deleting). Something for P1 and P2 but not P3 lives above them and is hidden in P3;
@@ -2667,9 +2669,10 @@ builds it.
        with linking dropped, every item about linking a thing into several places (unlinking and its last link, 104;
        `linkThing`'s checks, 178; Link as a workspace tick, 148: now Move) and 18's export of a thing linked in several
        workspaces; 225's default ticks for instructions and its people-only Edit (instructions now: Read for all at
-       Viewer, Edit and make at `{ people: editor, agents: admin }`, one per place: `onePerPlace`, item 229); 227's
-       makers, default ticks and people-only Edit for AGENTS.md files (now: Read for all at Viewer, Edit and Override
-       here at `{ people: editor, agents: admin }`, the plugin's one seeded in Pi, `override`).
+       Viewer, Edit and make at `{ people: editor, agents: admin }`, one per place: `onePerPlace`, item 229; any number
+       per place since 268); 227's makers, default ticks and people-only Edit for AGENTS.md files (now: Read for all at
+       Viewer, Edit and Override here at `{ people: editor, agents: admin }`, the plugin's one seeded in Pi,
+       `override`).
      - **Left standing, read with roles:** 146's "a member no tick gives is there for everyone let in" (let in: a rung
        that gives at least one tick on the thing); 162's workspace-managed group usable only in its subtree, its
        members changed by Share holders of the managing workspace; 173's internal ticks; 182's sources; 186's and
@@ -2689,12 +2692,12 @@ builds it.
        wherever the kind gives agents a tick.
      - **What may exist where** (Mario's names): `seed: { name, input }` (was `one`), `override: boolean` (was
        `stacking: "nearest"`, 75; one of it can't be hidden by itself (superseded by 235), a quiet place hides it with
-       the rest);
-       `onePerPlace: boolean` (Mario, 2026-12-07: a place holds at most one, every one on the path applying, Pi's first
-       and the nearest last, hideable and hidden by a quiet place as any additive kind; `override` implies it; a second
-       make or a move into a place with one is refused, "This place already has one: edit it"); `linkable` (was
-       `workspaces`) went with linking (Mario, 2026-12-06); `fixed` and `leaf` stay; `madeIn` goes (a kind
-       can't know every place it fits); no `needs` (a kind looks for what it needs and fails gracefully without it).
+       the rest); `onePerPlace: boolean` (Mario, 2026-12-07: a place holds at most one, every one on the path applying,
+       Pi's first and the nearest last, hideable and hidden by a quiet place as any additive kind; `override` implies
+       it; a second make or a move into a place with one is refused, "This place already has one: edit it"; superseded
+       by 268: dropped, instructions any number per place); `linkable` (was `workspaces`) went with linking (Mario,
+       2026-12-06); `fixed` and `leaf` stay; `madeIn` goes (a kind can't know every place it fits); no `needs` (a kind
+       looks for what it needs and fails gracefully without it).
      - **Recipes stay:** an app's workspace kind is a make form in the app's terms plus `making`. No Coding workspace
        kind (Mario, 2026-12-07, replacing "Coding stays" and the Coding of 195, 211 and 216): coding tools are seeded in
        Pi (`seed`, `override`), so bash is opt-out by place (a quiet place, or Override here with bash off); the coding
@@ -2817,6 +2820,8 @@ builds it.
      server (the plugin had no server facet or table); its grids in the browser (`useStoredGrid` records under its
      name) stay, evicted least recently used first when storage runs short; an install default naming its app is passed over (home draws
      the first listed app).
+     Note (ERNDL-1792): `useStoredGrid` is gone since; a host keeps its grids in a stored page slot of its own (page.md,
+     "State that outlives a component: page slots"), and the old `pi.layout.grids` records are ignored, lost once.
 
 ## Owners see and remove every person (ERNDL-1607, 2026-12-08)
 
@@ -3452,3 +3457,80 @@ builds it.
        a view reaches the next target (a draft typed into one notebook written into the next); app frames are not
        keyed by their focus. **`useAction(held).run` answers a `Result`** and never throws; its pending and error
        belong to the resource's visit, so a late answer of another target sets nothing shown.
+
+## Several owners (ERNDL-1787, 2026-12-13)
+
+267. DECIDED (Mario, 2026-12-13: "we might want to be able to make more people owners" → "yes, file, have it build";
+     the main session on the plan of [ERNDL-1787 Owners: make more people owners of a
+     Pi](https://linear.app/earendil/issue/ERNDL-1787)): **an owner makes another person an owner, and removes one;
+     the machine's owner stays one.** target-api §10, §11 and §18 state the API; this records why.
+     - **Still no role:** the owner flag stays "who this machine belongs to", now possibly several people, per person
+       (`persons.owner`). Rejected: an owners tick reach (it would add a role kind to ticks). Every reader of the flag
+       asks "is this person an owner" live (`OwnerAccess`, `Me`, the picker, people-managed groups, the people lists,
+       All people), and the World follows a flag turned (219's patch into every people list, a person's change asking
+       their views and lists again), so nothing assumed one owner.
+     - **Where:** `AllPeople.setOwner({ person, owner })`, beside `removePerson`, on the object only owners hold, checked
+       at the write's turn. Rejected: `Person` (its owner holders get no tick; it is the person's own object).
+     - **The row with the flag:** being present everywhere and passing every Private place comes from the owner's
+       Admin row at Pi, not the flag (the rules read rows only). So the row is written with the flag and removed with
+       it in one commit; their other rows stay. Rejected: keeping the row on removal (a former owner would still pass
+       every Private place, and a row saying the owner flag set it would stand on a non-owner). Share and `Locate` show
+       an owner by that row (`from` Pi, set by the system as an owner), whatever nearer Admin row of theirs (a maker's,
+       a group's) gives the same rung; the rows stay as stored, so one taken off as owner shows that nearer row again.
+     - **The machine's owner stays an owner** (`machineOwnerStays`), so the owner link always signs in an owner; since
+       no owner is removed from the Pi, this one refusal is also the last-owner rule. The machine's owner's id is read
+       from the owner mark once when the store opens: the mark never changes after the first start, so this is no
+       cache of the flag, which is read from the persons rows each time. All people's rows say who it is
+       (`machineOwner`), so the page offers no act that always fails.
+     - **The page:** Make owner and Remove as owner on All people's person sheet, a person's page and Share's person
+       sheet, for owners, on other people's rows only (an owner steps down through another owner; the server doesn't
+       refuse it), each through its question saying what it grants or takes. Messages saying "the owner of this Pi" say
+       "an owner".
+     - **Wire versions:** `AllPeople` 3, `ThingsStore` 14, the local `PiPersonRows` 2. Nothing stored changed shape.
+
+## Kinds' placement: no one per place, `appliesOnlyBelow` (ERNDL-1800, 2026-12-14)
+
+268. DECIDED (Mario, 2026-12-14, on [ERNDL-1800 Kinds: drop onePerPlace (instructions many per place, hidden below
+     as needed); appliesBelow → appliesOnlyBelow; placement fields documented](https://linear.app/earendil/issue/ERNDL-1800),
+     with two calls the main session took on the plan, marked below; target §3, §5, §8, §14, §18; supersedes 229's
+     `onePerPlace`): **a kind is additive or `override`; instructions are any number per place.**
+     - **Problem:** instructions were one per place (`onePerPlace`), so a set of rules at a project was one text, and a
+       session below couldn't keep only some of them.
+     - **Taken (Mario):** `onePerPlace` dropped (the kind field, its catalog flag, its Settings rule set
+       `onePerPlaceStateOf`): every instructions thing from Pi down reaches a session's agents, the nearest place last,
+       but one hidden at a place on the way (Disable here, the Hide every additive thing has), which is left out there
+       and below while its siblings elsewhere keep it. The one-here rule stays for `override` kinds alone, one message
+       for the offer and the commit (`oneHere`). `appliesBelow` renamed `appliesOnlyBelow`, one name for the field and
+       its refusal.
+     - **The order within a place (the main session, on the plan):** each place's by name (`compareNames`), sorted by
+       the instructions part at each request; rejected: changing the holding's order for every kind.
+     - **`appliesOnlyBelow` everywhere a thing lands (the main session, folding in a review of the first build):** a kind
+       whose things only shape workspaces made below them (session defaults) lives nowhere that holds no workspaces:
+       not made there, not made with a new leaf, not moved there.
+     - **Configuration is the page registration's word** (Mario, the same day): `thingPage`'s `configuration: true`,
+       never read from the kind's views; Share's default and a session's "+ New" fold follow it. A registration that
+       says nothing, `thingPage(self, Kind)` too, is content (the main session: the simpler rule; it gives the recipe's
+       message of the day and some test kinds Share).
+     - Nothing stored changed: the flags are the things layer's data, outside every table and contract fingerprint.
+
+## A workspace's row facts apart from its info (ERNDL-1791, 2026-12-14)
+
+269. DECIDED (Mario, 2026-12-13, "go on the proposed api changes", the page audit's item F, on [ERNDL-1791 Workspace
+     contract: activity facts leave info](https://linear.app/earendil/issue/ERNDL-1791); target §8, §14, §18, §20;
+     amends 206's present `info`): **a workspace's row facts are `Workspace.activity`, apart from `info`.**
+     - **Problem:** `info` carried `touchedAt`, `attention` and `summary` beside what names the place. A session's every
+       turn changes them, so every reader of `info` for a name or a kind (about 30: the page host's and the apps' view
+       pick, the session frame and its header items, the rail, the pickers, Home, the Settings parts, an agent's own
+       `here`) got a new `info` and rendered again, while only the session header's mark draws the facts.
+     - **Options:** a memo on the scalars each reader uses, at each reader (every new reader must remember it); the
+       facts as their own member.
+     - **Taken:** the split. `Workspace` 4: `info` keeps the name, kind, parent, Opens with and the two defaults;
+       `activity` (`{ touchedAt, attention, summary }`) is `whileFollowed` and given by `present` (an inert holder has
+       none, as its `info` had no facts). The World follows a held line in two parts, each told only a change of what it
+       shows (a summary compared by value: a changed record decodes its JSON afresh), and a summary in use that changed
+       is told to the held workspaces' `activity` wherever it is judged (either registry's handler, or a write ahead of
+       them).
+     - **Cost:** one World attachment for a held workspace's facts, shared by all its holders: Chord attaches a
+       `self.follow` source with its object, whatever marks its member. A caller's `Workspace` object follows it only
+       while its own `activity` is followed, and nothing crosses a link unless a holder reads it.
+     - Nothing stored changed: the same rows and columns; the contract and the local `workspace-line` (2) bump.

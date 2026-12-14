@@ -1,13 +1,14 @@
 // Page stand-ins (`/v1/testing/page`, `src/api/v1/testing/page/`): a page's components on a real page host in jsdom
 // against a stand-in server the test seeds and changes live. A place's level: its children with their facts and marks,
-// live (a fact set, a mark set, a child added, renamed, removed), a place on the person's way inert; the person's ticks
-// at a place re-admitting the page's hold live (fewer ticks, then none: denied); a place's line and `make` while
-// `makes` offers anything; a things list along the path, nearest last, by kind and `from`, and the management listing,
-// a thing without ticks bare there and out of the things list, back once regranted; a thing held as another kind
-// denied; a Selection's rows paged as the real list pages them (50 first, `more`), seeded at `PI_WORKSPACE`, a row
-// aging out leaving the others' order and objects (no row renders again, the window's end kept), a row put in front,
-// rows put again and again into one place and in batches in front, in the middle and at the end paging in the order
-// set, a thing's marks given with it; `Locate`'s path rows and a thing's placement; a mark set through `MyMarks` and a
+// live (a fact set, a mark set, a child added, renamed, removed), a place on the person's way inert; a place's `info`
+// read by no change of its row's facts, its `activity` by each, and none for an inert place; the person's ticks at a
+// place re-admitting the page's hold live (fewer ticks, then none: denied); a place's line and `make` while `makes`
+// offers anything; a things list along the path, nearest last, by kind and `from`, and the management listing, a thing
+// without ticks bare there and out of the things list, back once regranted; a thing held as another kind denied; a
+// Selection's rows paged as the real list pages them (50 first, `more`), seeded at `PI_WORKSPACE`, a row aging out
+// leaving the others' order and objects (no row renders again, the window's end kept), a row put in front, rows put
+// again and again into one place and in batches in front, in the middle and at the end paging in the order set, a
+// thing's marks given with it; `Locate`'s path rows and a thing's placement; a mark set through `MyMarks` and a
 // preference set from the page, stored and shown; every call recorded once as it is made (a kind's method answered by
 // its stand-in or refused, a Selection's `more` with its params), one the test doesn't answer refused; `navigate` and
 // `redirect` logged as a push and a replace, the person's Back and Forward, the history's entries; a sheet's open
@@ -34,15 +35,17 @@ import {
 	MyMarks,
 	ordered,
 	PI_WORKSPACE,
+	Pi,
 	plugin,
 	RolePlaceRow,
 	RolePlaces,
 	SelectionList,
 	type SelectionRow,
+	ThingKindsView,
 	Translations,
 	type WorkspaceId,
 } from "@earendil-works/p4/v1";
-import { DESKTOP, ids, PHONE } from "@earendil-works/p4/v1/testing";
+import { DESKTOP, ids, PHONE, Place } from "@earendil-works/p4/v1/testing";
 import * as testingPage from "@earendil-works/p4/v1/testing/page";
 import {
 	type PageStandIns,
@@ -52,6 +55,7 @@ import {
 	standInRows,
 } from "@earendil-works/p4/v1/testing/page";
 import {
+	AddThing,
 	componentOf,
 	navigate,
 	redirect,
@@ -176,7 +180,7 @@ describe("page stand-ins: a place's level", () => {
 		await waitFor(() =>
 			assert.equal(
 				document.querySelector("[data-ticks]")?.getAttribute("data-ticks"),
-				"makes present rename renameThing setName setOpensWith setView",
+				"activity makes present rename renameThing setName setOpensWith setView",
 			),
 		);
 		page.behavior.setTicks(webshop, "none");
@@ -201,7 +205,55 @@ describe("page stand-ins: a place's level", () => {
 		assert.deepEqual(await ticksShown(), [""]);
 		assert.deepEqual(page.errors, []);
 	});
+
+	it("renders a reader of a place's `info` for none of its row's facts, a reader of its `activity` for each", async () => {
+		page = await pageStandIns({ tree: TREE }, context);
+		page.render(
+			<>
+				<PlaceName workspace={s1} />
+				<PlaceFacts workspace={s1} />
+			</>,
+		);
+		await page.screen.findByText("Deploy fix");
+		await page.screen.findByText("working at 0");
+		page.rendered("PlaceName");
+		page.rendered("PlaceFacts");
+		page.behavior.setFacts(s1, { attention: "none" });
+		await page.screen.findByText("none at 0");
+		page.behavior.setFacts(s1, { touchedAt: ids.epochMs(1000) });
+		await page.screen.findByText("none at 1000");
+		page.behavior.setFacts(s1, { attention: "needs-you" });
+		await page.screen.findByText("needs-you at 1000");
+		assert.deepEqual([page.rendered("PlaceName").length, page.rendered("PlaceFacts").length], [0, 3]);
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("gives a place on the person's way, inert, no row facts", async () => {
+		const [shop] = TREE.children!;
+		page = await pageStandIns({ tree: { ...TREE, children: [{ ...shop!, ticks: "inert" }] } }, context);
+		page.render(<PlaceFacts workspace={webshop} />);
+		await page.screen.findByText("unavailable");
+		assert.deepEqual(page.errors, []);
+	});
 });
+
+/** A place's name (`info` alone). */
+function PlaceName({ workspace }: { readonly workspace: WorkspaceId }) {
+	const held = useWorkspace(workspace, INFO);
+	return <p>{held.kind === "ready" ? held.held.data.info.name : held.kind}</p>;
+}
+
+const INFO = ["info"] as const;
+
+/** A place's row facts (`activity` alone): what it asks of its viewers, and when it was last touched. */
+function PlaceFacts({ workspace }: { readonly workspace: WorkspaceId }) {
+	const held = useWorkspace(workspace, ACTIVITY);
+	if (held.kind !== "ready") return <p>{held.kind}</p>;
+	const { attention, touchedAt } = held.held.data.activity;
+	return <p>{`${attention} at ${touchedAt}`}</p>;
+}
+
+const ACTIVITY = ["activity"] as const;
 
 /** The things at a place, nearest last: each name, where it comes from, and its ticks. */
 function Things({ workspace, from }: { readonly workspace: WorkspaceId; readonly from?: "here" | "above" }) {
@@ -498,6 +550,57 @@ describe("page stand-ins: components, kinds, languages", () => {
 		await page.screen.findByText("Big bell rings 3, no pull");
 		page.behavior.setTicks(bell, []);
 		await page.screen.findByText("unavailable");
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("names in ThingKindsView the kinds the test gives, as the server registers them, and an add sheet offers them", async () => {
+		page = await pageStandIns(
+			{
+				tree: { ...TREE, makes: [BellKind.name] },
+				// The add sheet's registries (the kinds' pages) are the things plugin's page facet's.
+				builtIns: ["things"],
+				kinds: [BellKind],
+				workspaceKinds: [Place],
+			},
+			context,
+		);
+		const KINDS = ["kinds", "workspaceKinds"] as const;
+		function Kinds() {
+			const view = useHeld(ThingKindsView, {}, KINDS);
+			if (view.kind !== "ready") return <p>{view.kind}</p>;
+			const bellView = view.held.data.kinds[BellKind.name];
+			const place = view.held.data.workspaceKinds[Place.name];
+			return (
+				<p data-kinds="">
+					{[
+						Object.keys(view.held.data.kinds).join(","),
+						bellView?.ticks.map((tick) => `${tick.name}:${tick.gives.join("+")}`).join(" "),
+						`override ${bellView?.override}`,
+						`served ${bellView?.served.map((each) => each.version).join(",")}`,
+						`${Object.keys(view.held.data.workspaceKinds).join(",")}: ${place?.name} leaf ${place?.leaf}`,
+					].join("; ")}
+				</p>
+			);
+		}
+		page.render(
+			<>
+				<Kinds />
+				<AddThing onAdded={() => {}} onClose={() => {}} workspace={TREE.workspace} />
+			</>,
+		);
+		await waitFor(() =>
+			assert.equal(
+				document.querySelector("[data-kinds]")?.textContent,
+				`${BellKind.name}; hear:rang+rings pull:ring; override false; served 1; ${Pi.name},${Place.name}: ${Place.name} leaf false`,
+				"the kinds named, viewed as the server views them",
+			),
+		);
+		await waitFor(() =>
+			assert.ok(
+				document.querySelector(`[data-things-make="${BellKind.name}"]`) !== null,
+				"the add sheet offers the kind",
+			),
+		);
 		assert.deepEqual(page.errors, []);
 	});
 
@@ -1170,7 +1273,13 @@ describe("page stand-ins: closing", () => {
 
 describe("`/v1/testing/page`", () => {
 	it("exports the page stand-ins and the test's own stand-ins", () => {
-		assert.deepEqual(Object.keys(testingPage).sort(), ["pageStandIns", "standIn", "standInRows", "standInValue"]);
+		assert.deepEqual(Object.keys(testingPage).sort(), [
+			"insertText",
+			"pageStandIns",
+			"standIn",
+			"standInRows",
+			"standInValue",
+		]);
 	});
 });
 

@@ -9,7 +9,8 @@
 // layout that can't close, so the layout always names what it shows. Which group holds the focused pane shows only on
 // its band (its tab in use at full strength), so a lone group has no mark of its own. A press on a tab focuses its pane
 // as a step (`onFocus` with `by: "tab"`), a press in a group's active pane (its header or body) focuses it in place
-// (`by: "press"`), one in the focused pane moves nothing. Drops land only on this layout's own groups (`dropAt` with
+// (`by: "press"`, the primary button's alone), one in the focused pane moves nothing, and one on an open (a link, a control marked `PANE_OPENS`) is
+// that open alone. Drops land only on this layout's own groups (`dropAt` with
 // this layout's root), so a drag never crosses into a nested layout; a drag from outside (`startPaneDrag`) is previewed
 // and taken where the host accepts outside drops. Each group's active pane is rendered at one place for the layout's
 // life (a portal into its own element, which the group's body holds), so a pane whose group moves in the tree (the
@@ -54,6 +55,7 @@ import {
 	type PaneSplit,
 	resizeSplit,
 	splitPane,
+	splitRange,
 } from "./tree.ts";
 
 /** What every node of the layout reads: the layout's props (the latest too), its panes by id, and the drag. */
@@ -249,6 +251,8 @@ function Divider(props: {
 	const { split, path, index, shared } = props;
 	const { t } = useMessages(messages);
 	const row = split.direction === "row";
+	// The range this boundary moves in, announced as the share before it (a pair under twice the minimum moves less).
+	const range = splitRange(split.sizes[index]!, split.sizes[index + 1]!);
 	const start = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
 		event.preventDefault();
@@ -276,8 +280,9 @@ function Divider(props: {
 		<div
 			aria-label={t("resize")}
 			aria-orientation={row ? "vertical" : "horizontal"}
-			aria-valuemax={90}
-			aria-valuemin={10}
+			aria-disabled={range.fixed ? true : undefined}
+			aria-valuemax={Math.round(range.max * 100)}
+			aria-valuemin={Math.round(range.min * 100)}
 			aria-valuenow={Math.round(split.sizes[index]! * 100)}
 			className={styles.divider}
 			data-direction={split.direction}
@@ -295,6 +300,9 @@ function Divider(props: {
 		/>
 	);
 }
+
+/** Where a press focuses no pane: a nested layout's band or divider (that layout's), an open (a link, `PANE_OPENS`). */
+const NOT_A_PRESS = "[data-pane-tabs], [data-pane-divider], a[href], [data-pane-opens]";
 
 /**
  * The focus calls of the groups a press is in, gathered as it passes them from the outside in (the capture phase) and
@@ -331,11 +339,14 @@ function GroupView(props: { readonly group: PaneGroup; readonly shared: Shared }
 	// the focus. Presses on this group's band are its tabs' own (`show`), and so are a nested layout's band and dividers:
 	// a nested tab's click focuses through its host's step, a nested drag or resize moves nothing. A press in nested
 	// panes focuses from the inside out (`pressed`), so the host of an outer pane focuses it once, with what the inner
-	// pane's host made of its piece.
+	// pane's host made of its piece. A press on an open (a link, a control marked `PANE_OPENS`) focuses nothing: it is that
+	// open alone, its step the only one, whenever the open lands (target §21).
 	const section = useRef<HTMLElement>(null);
 	const header = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const press = (event: PointerEvent) => {
+			// Only the primary button presses: a middle press (a link to a new tab) or a right one (a menu) moves no focus.
+			if (event.button !== 0) return;
 			// The target is the DOM's (a trust boundary for its type): an element in this group's header or body, else no
 			// pane's.
 			const at = event.target instanceof Element ? event.target : null;
@@ -345,7 +356,7 @@ function GroupView(props: { readonly group: PaneGroup; readonly shared: Shared }
 				focuses = [];
 				pressed.set(event, focuses);
 			}
-			if (activePane !== undefined && at.closest("[data-pane-tabs], [data-pane-divider]") === null)
+			if (activePane !== undefined && at.closest(NOT_A_PRESS) === null)
 				focuses.push(() => {
 					const latest = shared.latest.current;
 					if (latest.focused !== activePane) latest.onFocus(activePane, { by: "press" });
@@ -377,7 +388,8 @@ function GroupView(props: { readonly group: PaneGroup; readonly shared: Shared }
 				panes={shared.panes}
 			/>
 			{active?.header === undefined ? null : (
-				<div className={styles.header} data-pane-header={active.pane} ref={header}>
+				// Keyed by its pane: another pane's header is another mount, so no header's state reaches the next pane.
+				<div className={styles.header} data-pane-header={active.pane} key={active.pane} ref={header}>
 					{active.header}
 				</div>
 			)}

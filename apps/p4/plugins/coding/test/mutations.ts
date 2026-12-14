@@ -9,7 +9,7 @@
 // one-view pane's one tab, the transcript alone under its one tab), a picked machine kept when its row goes, the
 // project's make form; and ERNDL-1503 step 4b's ("4b ..."): the rail's model (levels, things, switches, links under
 // Opens with, the menu table, + New and ⚙), the registries' composition, the settings sheet's model (levels, claims,
-// override sections, an unknown section), one-per-place state, the route's section id, the starter pass, the rail's
+// override sections, an unknown section), the route's section id, the starter pass, the rail's
 // root at home, the sheet's route moves, the rail's holds and its rows' cost; ERNDL-1438's: a folder picked fills
 // the project's field, This device left out of its input and listed once; and ERNDL-1659's: a view placed apart in a
 // pane of its own, a side entry only `open` opens with no toggle. Run by hand (through `heavy.sh test`; the
@@ -116,8 +116,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a start sent before the place's Defaults have loaded waits for them, never refused",
 		file: `${C}/start-composer.tsx`,
-		find: 'held.kind === "loading" || !known || models === undefined',
-		replace: 'held.kind === "loading"',
+		find: 'if (makes === undefined || nearest.kind === "loading" || offered.kind === "loading") return WAITING;',
+		replace: 'if (makes === undefined || offered.kind === "loading") return WAITING;',
 		tests: [`${C}/test/start-composer.test.ts`],
 		fails: "a message sent before the place's Defaults have loaded waits for them",
 	},
@@ -199,9 +199,17 @@ const MUTATIONS: readonly Mutation[] = [
 		fails: "the calls' count names the failed one",
 	},
 	{
+		rule: "a thing's Settings face in the app starts the edit of the Settings path's name from its Rename row",
+		file: `${C}/coding-app.tsx`,
+		find: "return <ThingTitleScope.Provider value={useThingTitleScope()}>{children}</ThingTitleScope.Provider>;",
+		replace: "return children;",
+		tests: APP,
+		fails: "data-things-rename-start",
+	},
+	{
 		rule: "a focused thing with no view shows its Settings face in the app",
 		file: `${C}/coding-app.tsx`,
-		find: '<Settings manage={CODING_MANAGE} target={target} titled="host" />',
+		find: '<Settings manage={codingManage(target)} target={target} titled="host" />',
 		replace: "null",
 		tests: APP,
 	},
@@ -272,7 +280,7 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "the project's make form holds Make until the nearest readable defaults are known",
 		file: `${C}/project-make.tsx`,
-		find: '\t\t\t!known\n\t\t\t\t? { kind: "waiting" }',
+		find: '\t\t\tnearest.kind === "loading"\n\t\t\t\t? { kind: "waiting" }',
 		replace: '\t\t\tfalse\n\t\t\t\t? { kind: "waiting" }',
 		tests: [`${C}/test/project-make.test.ts`],
 	},
@@ -354,7 +362,7 @@ const MUTATIONS: readonly Mutation[] = [
 		find: 'else moveTo(latest.current, view, "replace");',
 		replace: "else show(latest.current, view);",
 		tests: AREA,
-		fails: "the next open",
+		fails: "a press that opens nothing: in place",
 	},
 	{
 		rule: "ERNDL-1734: a pending view's own piece moves go to the route, composing with its focus",
@@ -375,8 +383,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "ERNDL-1314: a session met archived drops its stored area",
 		file: `${C}/session-frame.tsx`,
-		find: "if (denied) drop();",
-		replace: "if (false) drop();",
+		find: "if (denied) remove();",
+		replace: "if (false) remove();",
 		tests: AREA,
 		fails: "the stored area dropped",
 	},
@@ -475,16 +483,17 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "4b a dialog keeps its row's levels held while it is open",
 		file: `${C}/rail-menu.tsx`,
-		find: "const held = open || dialog !== undefined;",
-		replace: "const held = open;",
+		find: "const held = open || context.open || more.open || dialog !== undefined;",
+		replace: "const held = open || context.open || more.open;",
 		tests: [`${C}/test/rail-view.test.ts`],
 	},
 
 	{
 		rule: "4b a folded level's children are not followed: an open level its row holds watches them",
 		file: `${C}/rail-data.tsx`,
-		find: "const hold = useWorkspace(workspace, INFO_MAKES);",
-		replace: 'const hold = useWorkspace(workspace, ["info", "makes", "children"]);',
+		find: 'const hold = useWorkspace(workspace, INFO);\n\t\tconst held = hold.kind === "ready" ? hold.held : undefined;\n\t\t// Watched',
+		replace:
+			'const hold = useWorkspace(workspace, ["info", "children"]);\n\t\tconst held = hold.kind === "ready" ? hold.held : undefined;\n\t\t// Watched',
 		tests: [`${C}/test/rail-data.test.ts`],
 	},
 
@@ -523,7 +532,7 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "4b a thing the reader only manages opens its Settings face",
 		file: `${C}/rail-model.ts`,
-		find: 'linkOf: (row) => inputs.links.href(targetOf(row), row.kind === "thing" && !row.letIn ? SETTINGS : undefined),',
+		find: 'linkOf: (row) => inputs.links.href(targetOf(row), row.kind === "thing" && !row.letIn ? SETTINGS_FACE : undefined),',
 		replace: "linkOf: (row) => inputs.links.href(targetOf(row)),",
 		tests: MODEL,
 	},
@@ -553,8 +562,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "4b a session's menu waits for its own Workspace",
 		file: `${C}/rail-model.ts`,
-		find: "if (own === undefined || (!isRoot && parent === undefined)) return LOADING;",
-		replace: "if (own === undefined) return NO_ITEMS;",
+		find: 'if (own.kind === "loading" || (withParent && parent.kind === "loading")) return LOADING_MENU;',
+		replace: 'if (own.kind === "loading") return NO_ITEMS;',
 		tests: MODEL,
 	},
 
@@ -607,9 +616,9 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "4b no ⚙ on a session",
 		file: `${C}/rail-model.ts`,
-		find: 'row.kind === "workspace" && row.presence.kind === "present" && row.workspaceKind !== SessionWorkspace.name\n\t\t\t\t? inputs.links.href(targetOf(row), SETTINGS)',
+		find: 'row.kind === "workspace" && row.presence.kind === "present" && row.workspaceKind !== SessionWorkspace.name\n\t\t\t\t? inputs.links.href(targetOf(row), SETTINGS_FACE)',
 		replace:
-			'row.kind === "workspace" && row.presence.kind === "present"\n\t\t\t\t? inputs.links.href(targetOf(row), SETTINGS)',
+			'row.kind === "workspace" && row.presence.kind === "present"\n\t\t\t\t? inputs.links.href(targetOf(row), SETTINGS_FACE)',
 		tests: MODEL,
 	},
 
@@ -633,20 +642,6 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "if (taken === undefined) byKind.set(row.kind, { row, plugin });",
 		replace: "byKind.set(row.kind, { row, plugin });",
 		tests: [`${C}/test/registries.test.ts`],
-	},
-	{
-		rule: "4b a one-per-place kind's one here is removed only with Move and not fixed",
-		file: "src/things/one-per-place-state.ts",
-		find: "remove: here !== undefined && !here.fixed && may.move,",
-		replace: "remove: here !== undefined,",
-		tests: ["test/things/one-per-place-state.test.ts"],
-	},
-	{
-		rule: "4b a one-per-place kind's hidden ones from above apart",
-		file: "src/things/one-per-place-state.ts",
-		find: "above: above.filter((row) => !row.hidden),",
-		replace: "above,",
-		tests: ["test/things/one-per-place-state.test.ts"],
 	},
 	{
 		rule: "4b Pi opens with the coding app once its Opens with is null",
