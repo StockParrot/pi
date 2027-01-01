@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ApplyRecord, ChangeAnswer, PluginSourceKey, SourceOutcome } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { applyAnswer, restartedText, sourceAnswer, sourceRowLines } from "../answer.ts";
+import { applyAnswer, manifestLines, restartedText, sourceAnswer, sourceRowLines } from "../answer.ts";
 import {
 	type InstallAnswer,
 	outcomeUnsettled,
@@ -32,6 +32,13 @@ function recordWith(fields: Partial<ApplyRecord>): ApplyRecord {
 		...fields,
 	};
 }
+
+describe("manifestLines", () => {
+	it("says that plugin.json changed, nothing of the code", () => {
+		assert.deepEqual(manifestLines([]), []);
+		assert.deepEqual(manifestLines(["acme.lab", "acme.voice"]), ["plugin.json changed: acme.lab, acme.voice"]);
+	});
+});
 
 describe("the apply's answer", () => {
 	it("is the record, with one line per host and each failure's lines indented under it", () => {
@@ -177,6 +184,8 @@ describe("a plugin source answer", () => {
 			label: "npm:@acme/polls",
 			outcome: { kind: "installed", artifact: v12 },
 			plugins: [ids.plugin("acme.polls")],
+			with: [],
+			notes: [],
 			rollout: { kind: "applied", record },
 			switched: null,
 			restartNeeded: false,
@@ -184,6 +193,38 @@ describe("a plugin source answer", () => {
 		assert.deepEqual(sourceAnswer(answer, "pi-roam restart"), {
 			lines: ["installed npm:@acme/polls 1.2.0", "server  server  reloaded"],
 			failed: false,
+		});
+	});
+
+	it("says what an install brought along after the source asked for and what it notes, and fails when one of them isn't settled", () => {
+		const v10 = { ...v12, name: "@acme/votes", version: "1.0.0" } as const;
+		const answer = (outcome: SourceOutcome): InstallAnswer => ({
+			kind: "installed",
+			source,
+			label: "npm:@acme/polls",
+			outcome: { kind: "installed", artifact: v12 },
+			plugins: [ids.plugin("acme.polls")],
+			with: [
+				{
+					source: "npm:@acme/votes" as PluginSourceKey,
+					label: "npm:@acme/votes",
+					outcome,
+					plugins: [ids.plugin("acme.votes")],
+				},
+			],
+			notes: ["npm:@acme/suite no longer holds acme.old: removed with its update"],
+			rollout: { kind: "applied", record: null },
+			switched: null,
+			restartNeeded: false,
+		});
+		const gone = "npm:@acme/suite no longer holds acme.old: removed with its update";
+		assert.deepEqual(sourceAnswer(answer({ kind: "installed", artifact: v10 }), "pi-roam restart"), {
+			lines: ["installed npm:@acme/polls 1.2.0", "installed npm:@acme/votes 1.0.0", gone],
+			failed: false,
+		});
+		assert.deepEqual(sourceAnswer(answer({ kind: "pending", why: "restart" }), "pi-roam restart"), {
+			lines: ["installed npm:@acme/polls 1.2.0", "pending npm:@acme/votes: restart", gone],
+			failed: true,
 		});
 	});
 
@@ -244,6 +285,8 @@ describe("a plugin source answer", () => {
 					label: "npm:@acme/polls",
 					outcome: { kind: "installed", artifact: v12 },
 					plugins: [ids.plugin("acme.polls")],
+					with: [],
+					notes: [],
 					rollout: { kind: "applied", record: null },
 					switched,
 					restartNeeded: false,

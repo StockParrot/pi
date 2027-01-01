@@ -34,25 +34,21 @@ under "Agent tools") and the building blocks of a kind that switches a plugin's 
 
 ## After an update (for the release notes)
 
-**Before you update, look at your closed places (Inherit things off) whose agents can run commands:** they have their own
-Coding tools, or Global's shown there. Until now some rules from above reached a closed place all the same, such as bash
-rules that deny a command or ask a person first. They no longer do: **the agents there then run every command without a
-check.** Make such rules in the place itself, or show the ones from above there (Enable here), or turn its Bash off. First
-answer the commands that wait for a person's yes, or stop those runs: with a bash rules plugin that lacks the fix of
-2026-12-25 (`pi-roam-approvals`, or a copy of the recipe `rc-approvals`) a waiting command runs without an answer once its
-rules no longer reach it.
+**Places that inherit nothing ("Inherit things" off) get nothing from above that nobody showed there.** So their agents no
+longer have the tools for documents, widgets, boards, sessions, projects, instructions and MCP servers, which every session
+had before, nor the tools that make and change tool sets and settings. What exists there stays, and people make and change
+things there as before. To give a place some of it back, add it there in Settings or show it there, or have an agent do it
+that sits elsewhere, has the tools and is Admin there.
 
-**Closed places get nothing from above that nobody showed there.** So their agents no longer have Agent to agent, nor the
-tools for documents, widgets, boards, sessions, projects, instructions and MCP servers, nor the tools that make and change
-tool sets and settings. What exists there stays, and people make and change things there as before. To give a place some
-of it back, add it there in Settings or show it there, or have an agent do it that sits elsewhere, has the tools and is
-Admin there.
+Things of kinds that set `placeAtLeast` don't reach such a place from above any more either. Of the built-in kinds that
+is new for Agent to agent alone. If you use a plugin whose kind sets it (command rules, for example), show its things
+there or make them there: until then they don't apply to the agents there.
 
 **Open places keep their tools, with one exception:** where a tool set or a setting is missing or disabled, agents there
 no longer have its make, config and switch either. Until now they could make the first one themselves.
 
-**Agents need Admin to delete, move or disable** a tool set, a setting, instructions, an MCP server, a machine or a login.
-Before, Editor was enough, and a session's own agents are Editor of it. People delete and move them as before.
+**Agents need Admin to delete or move** a tool set, a setting, instructions, an MCP server, a machine or a login, as they
+did to disable one. Before, Editor was enough, and a session's own agents are Editor of it. People delete and move them as before.
 
 A Pi that exists keeps the names its things have: its tool sets still read "Docs", "Subagents", "Agent to agent", "Places
 and things" and "Port forwards". Rename them where you want the new ones ("Documentation tools", "Subagent tools",
@@ -80,9 +76,10 @@ the target is decides (each tool is refused, saying why, where it gives no right
   model.
 - `archive({ workspace })` and `restore({ workspace })`: archive a place with everything in it, or bring an archived
   one back (Move in its parent). Never your own session or a place above it. `archived({ workspace, after? })` lists
-  what a restore brings back below a place, the newest first, 50 at a time (`next`).
+  what `restore` brings back and `remove` deletes below a place, the newest first, 50 at a time (`next`).
 - `remove({ thing?, workspace? })`: deletes for good a thing (where it lives, the session by default) or a place with
-  everything in it (Move; a tool set or a setting: Admin). Never your own session or a place above it.
+  everything in it, also an archived one, by an `archived` row's id, without restoring it (Move; a tool set or a
+  setting: Admin). Never your own session or a place above it.
 - `hide({ thing, shown, workspace? })` and `show_things({ shown, workspace? })`: hide a thing coming down from above
   at a place (there and below) or show it again, and whether things from above show there at all (a quiet place); Hide,
   which agents have at Admin. People read these as Disable here and Inherit things.

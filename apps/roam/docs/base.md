@@ -460,11 +460,18 @@ as the selection reads them, each package's `@earendil-works/pi-roam` peer range
 install top either), no `.npmrc` at an install top; no text the preview shows from the package (a manifest's fields, a
 warning) holds a control character. Nothing of the package runs and no
 dependency is installed. npm runs as `[node, npm-cli.js]` from Node's own distribution beside `process.execPath`; git
-and tar from the system, each checked once per server (a check its caller stopped is not kept). The commands
+and tar from the system, each looked for until it is found once (git missing: the refusal says how to get it). The commands
 (`commands.ts`) run in their own process group (on Windows their process tree, through a bounded `taskkill`), killed
 and awaited, the killer too, at their deadline (30 s for metadata, 10 minutes for a fetch) or on abort; their output
-goes to the server's log only, its last 64 KiB, terminal controls stripped, as everything the sources log. A staging
-that throws is a failed attempt like any other, one its caller stopped none. The disk (`disk.ts`): the sources root under `<data>/plugin-sources/` holds
+goes to the server's log only, its last 64 KiB, terminal controls stripped, as everything the sources log, but for npm's
+own first lines on why a plugin's dependencies couldn't be installed (`npmReason`), which the answer gives. A staging
+that throws is a failed attempt like any other, one its caller stopped none. An install (`install.ts`, `stageInstall`) is the staging of
+the source asked for with those of what its plugins say they need (`requiresFrom`), found one step at a time against the
+plugins as the install would leave them (the staged ones, and the rows whose source it doesn't update, held against a
+discovery made now): a missing one staged from its source, one older than `atLeast` as its own source's update, their requirements
+next, at most 32 and 20 minutes; then the whole, no source alone, judged by the candidate check. A refusal, a failure or
+a caller that left discards every copy, each on its own: one that can't be deleted is logged and left to the next
+start's sweep. An update (`stageUpdate`) is walked the same way from the listed source's request. The disk (`disk.ts`): the sources root under `<data>/plugin-sources/` holds
 one link per source (a directory junction on Windows), published under a hidden temporary name and renamed over the old
 one; the copies under `<data>/plugin-copies/` (both private, `sourceDirs` in `files.ts`; `pi-roam paths` names them
 `sources` and `copies`); Pi Roam deletes only a link with a reserved name (never its target) and a copy
@@ -546,7 +553,14 @@ plugins found now by the selection's rules (`candidates.ts`: each changed source
 in under their final names; a change whose plugin wouldn't be chosen is refused and the rest judged again until nothing
 more drops), commits the passing ones in one transaction (`publishSources`, fenced by the snapshot's generation in the
 transaction's check, an app's own change too), and flips their links. From its turn's start the publication owns the
-staged copies (it discards each it doesn't commit; a caller that stops waiting undoes nothing). A failed flip keeps the
+staged copies (it discards each it doesn't commit; a caller that stops waiting undoes nothing). An install goes the same
+way (`install`), but whole: a source whose dependencies fail, that is refused at the turn, or a requirement no longer as
+it was shown (`changedSince`) publishes none of it, and a link that can't be made takes the commit back where it brings others along (`#undone`: the
+links made so far first, then the app's rows, the records and the switches as they were, in one transaction, then the
+copies; a crash in between leaves what was committed, which the next start links). Where a link or the store refuses that too, the whole
+commit stands, never a part of it: every link is made again, those that can't be are pending changes, and the answer says
+so. The switches it showed (`switchesOf`) are written in the same transaction (`SourcePublished.switched`). Its rollout is no part of that: a plugin that
+fails to build or load is installed and shown failing, as after any install. In any other batch a failed flip keeps the
 commit and marks the record pending (a failure to write that mark is logged, the publication kept): what ran before
 stays its running artifact when it was the same layer's (another layer's copy is no fallback), the committed one
 its target, and a `follow` without a stage flips it again while that
@@ -571,8 +585,8 @@ is marked so the next start serves the earlier copy. The Plugins page's source p
 | `@earendil-works/pi-roam/v1` | every facet; browser-safe | `plugin` (every name a plugin declares, target §2 "Names"), Chord's root less its definers of names, pi-schema's root, context helpers, `defineFacet`, `Server`, `Session`, `contribute`, `until`, `checkValue`, `withTicks`, `reportError`, the base's addresses (`SIGN_OUT_PATH`, `INVITE_PATH`); the things layer's shared names (kinds, interfaces, workspaces, roles and ticks, marks, selections, the lists and objects it serves) |
 | `/v1/server` | server facets | Chord's HTTP surface, `ServerRuntime`, `WorkerRunners`, `WorkerRunnerWraps`, `WorkerRefusals`, `LinkOpened`, `PageHeadScripts`, `ServerCommands`, `SessionAccess`, the base's plugin state (read only), control messages, `processLock`, token helpers, `piEnvDaemons` and pi-env's client, pi-mcp's client, Durable's and pi-ai's roots; the things layer's server side (`thingServer`, `Things`, `People`, `ThingRecords`, `ThingCleanups`, `PersonsRemoved`, ...) |
 | `/v1/worker` | worker facets | `WorkerRuntime`, `WorkerBusy`, Durable's and pi-ai's roots with Durable's worker surface, `piEnvDaemons` and pi-env's client, `chord`, `hold`, `admitBySessionAccess` |
-| `/v1/web` | web facets | Chord's React bindings, `PageConnection`, component tokens, `namedContext`, the route, the link base (`LinkBase`, `useLinkHref`), sheets, popups, icons, the things layer's page side (`thingPage`, `appView`, the view host, its row components and hooks) |
-| `/v1/web/kit` | the base's component implementations and the page host (the things and chrome plugins, a token's replacement) | `PageRoot`, the page host's parts (`PageShown`, `usePageStep`, `useRoute`, ...), the registries of kinds' pages, faces and headings, the view order, the pickers' and owners' lists, the things plugin's own dialogs and moves, the tokens' props types |
+| `/v1/web` | web facets | Chord's React bindings, `PageConnection`, component tokens, `namedContext`, the page's address (`useRoute`, `currentAddress`), the link base (`LinkBase`, `useLinkHref`), sheets, popups, icons, the things layer's page side (`thingPage`, `appView`, the view host, its row components and hooks) |
+| `/v1/web/kit` | the base's component implementations and the page host (the things and chrome plugins, a token's replacement) | `PageRoot`, the page host's parts (`PageShown`, `usePageStep`, ...), the registries of kinds' pages, faces and headings, the view order, the pickers' and owners' lists, the things plugin's own dialogs and moves, the tokens' props types |
 | `/v1/<plugin>`, `/v1/<facet>/<plugin>` | any facet, as its facet allows | a built-in plugin's contract files (`plugins/<plugin>/contract.ts`, `contract.<facet>.ts`), bundled into each importer as a tracked copy: the harness's `thingHarness` and `thingTools` (`/v1/worker/harness`), the chrome's `useChrome`, the layout, the sessions plugin's kinds and hooks |
 | `/v1/testing` | a plugin's `test/` | `testPlugin`, `testServer`, `workerScripts`, `testHarness` (`held`, `respond`, `harness`, `ask`, `results`, `sections`, `reload`, `restart`, `close`), `openPage`, `Browser`, `testModelProvider` with `callAnswer` and `callsAnswer`, `person`, `owner`, `within`, `kindServer` with `refused`, `runTool`, `toolNames`, `thingsStore`, `pageWorld`, `Place` with `TEST_PLACES`, `pluginFacet` with `builtInPlugin` (its parts in `src/api/v1/testing/`) |
 | `/v1/testing/component` | a plugin's component tests (`*.test.tsx`), run with the register | `componentPage`: a page of a real Chromium on a real test server, a person signed in with a role, and on it `things`, `render`, `show`, `loaded`, `screen`, `user`, `calls`, `frames`, `moves`, `rendered` (its parts in `src/api/v1/testing/in-page/`) |

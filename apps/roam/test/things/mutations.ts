@@ -941,7 +941,7 @@ const MOVED_IN: readonly Mutation[] = [
 	},
 	{
 		rule: "of two plugin texts for one plugin and locale the first by plugin wins",
-		file: "src/things/shown-plugins.ts",
+		file: "src/things/plugin-texts.ts",
 		find: "if (taken !== undefined) {",
 		replace: 'if (taken === "") {',
 		tests: [HOOKS.page],
@@ -3939,6 +3939,14 @@ const REMOVE: readonly Mutation[] = [
 		find: 'answer.placement !== "here" || ',
 		replace: "",
 		tests: ["plugins/harness/test/remove-tool.test.ts"],
+	},
+	{
+		rule: "remove finds an archived workspace by its id alone",
+		file: "plugins/harness/remove-tool.ts",
+		find: '(await archivedParentWithMove(workspace, "remove", ctx)) ?? ',
+		replace: "",
+		tests: ["plugins/harness/test/remove-tool.test.ts"],
+		fails: "an archived session is deleted",
 	},
 ];
 

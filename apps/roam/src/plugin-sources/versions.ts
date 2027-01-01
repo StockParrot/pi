@@ -20,6 +20,15 @@ export function peerRangeFits(range: string, version: string): boolean {
 }
 
 /**
+ * Whether a plugin's manifest version `version` is `atLeast` or newer. A manifest's version is any text: one like `1.2`
+ * is read as `1.2.0`, one that names no version is never new enough.
+ */
+export function versionAtLeast(version: string, atLeast: string): boolean {
+	const read = semver.parse(version) ?? semver.coerce(version);
+	return read !== null && semver.gte(read, atLeast);
+}
+
+/**
  * The `@earendil-works/pi-roam` peer range `pkg` (a parsed `package.json`: a trust boundary) declares: undefined when
  * it declares none, or why it can't be read (no object, a range that isn't text or semver can't read).
  */

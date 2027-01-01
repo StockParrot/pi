@@ -140,12 +140,13 @@ import { pluginRootsToAvoid } from "./plugin-kit/roots.ts";
 import { scaffoldPlugin } from "./plugin-kit/scaffold.ts";
 import { deniedOf, type PluginPolicy } from "./plugin-policy.ts";
 import { PluginsPolicyView } from "./plugin-policy-view.ts";
+import { pluginRolloutFacet } from "./plugin-rollout-server.ts";
 import { PluginSelection, type SelectionSnapshot } from "./plugin-selection.ts";
 import { nodeNpm } from "./plugin-sources/commands.ts";
 import { sourcesInput } from "./plugin-sources/effective.ts";
 import { type CandidateCheck, SourcesBase } from "./plugin-sources/plugin-sources.ts";
 import { pluginStateReport } from "./plugin-state-report.ts";
-import { fileSwitchesOf } from "./plugin-switches.ts";
+import { fileSwitchesOf, requiredOfRows, switchOf } from "./plugin-switches.ts";
 import { requiredFailed, requiredPlugins, requiredVerdict } from "./required-plugins.ts";
 import { ownRootsOf, rootSetOf, type ShippedRoot } from "./root-set.ts";
 import { RouteRecovery } from "./route-recovery.ts";
@@ -440,15 +441,18 @@ export async function startServer(options: ServerOptions, context: Context): Pro
 		const required = requiredPlugins(policy, rootSet, options.omitted);
 		startStep("preparing the plugin sources");
 		const stored = readSelectionStore(storeFile);
+		// Every root discovered and judged as the next discovery will be, nothing taken by it; the roots resolved once,
+		// after the listing, for the root set and the selection alike.
+		const judgedNow = async (ctx: Context) => {
+			const listed = await discoverPlugins(roots, { kinds: Object.keys(KINDS) }, ctx);
+			return selection.judge(listed, ctx, await rootSet.judging(listed, ctx));
+		};
 		// The start's candidate check over the device policy's provisional links: every root discovered and judged as the
 		// first discovery will be, the required set over it.
 		const check: CandidateCheck = async (ctx) => {
-			const listed = await discoverPlugins(roots, { kinds: Object.keys(KINDS) }, ctx);
-			// The roots resolved once, after the listing, for the root set and the selection alike.
-			const real = await rootSet.judging(listed, ctx);
+			const snapshot = await judgedNow(ctx);
 			// Made by the sources' prepare, before it checks.
 			const realSources = await realpath(sourcesRoot);
-			const snapshot = await selection.judge(listed, ctx, real);
 			const refused = new Map<string, string>();
 			for (const { candidate, verdict } of snapshot.verdicts)
 				if (candidate.plugin.root === realSources && verdict.kind === "refused")
@@ -797,6 +801,7 @@ export async function startServer(options: ServerOptions, context: Context): Pro
 				name: "pi.page-plugins",
 				facet: pagePluginsFacet(failures, (error) => options.onError({ kind: "web_plugin_failed", error })),
 			},
+			{ name: "pi.plugin-rollout", facet: pluginRolloutFacet(changes) },
 			{ name: "pi.page-errors", facet: pageErrorsFacet(pageErrors) },
 			{ name: "pi.things", facet: thingsServerFacet },
 			{ name: "pi.signed-in", facet: SIGNED_IN },
@@ -845,6 +850,14 @@ export async function startServer(options: ServerOptions, context: Context): Pro
 				},
 				marks: plugins.marks,
 				rows: () => plugins.rows(),
+				discovered: async (ctx) => {
+					const { rows, verdicts } = admittedSources(await judgedNow(ctx), rootSet, policy);
+					return { rows, candidates: verdicts.map(({ candidate }) => candidate) };
+				},
+				switches: () => {
+					const inputs = { ...hook.inputs, required: requiredOfRows(plugins.rows().all) };
+					return (name, byDefault) => switchOf(name, { default: byDefault }, inputs);
+				},
 			},
 			context,
 		);

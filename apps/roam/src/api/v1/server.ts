@@ -35,6 +35,8 @@ import type {
 	ChangeAnswer,
 	HostFailures,
 	PluginMarks,
+	PluginNeed,
+	PluginOnOff,
 	PluginRow,
 	PluginRowKey,
 	PluginSourceKey,
@@ -230,10 +232,12 @@ export {
 // The base's plugin sources as the control plugin uses them (`ServerRuntime.plugins.sources`, target §21 "Plugin
 // sources").
 export type { SourceCase } from "../../plugin-sources/effective.ts";
+export type { RequiredSource, StagedInstall, StagedInstallResult } from "../../plugin-sources/install.ts";
 export type { ListedSource, ListedState, SourcesListing } from "../../plugin-sources/listing.ts";
 export type { PluginSources, RequestRead, Submitted } from "../../plugin-sources/plugin-sources.ts";
 export type { SourceChange } from "../../plugin-sources/publication.ts";
 export type { Staged, StagedPlugin, StageResult } from "../../plugin-sources/staging.ts";
+export { versionAtLeast } from "../../plugin-sources/versions.ts";
 // The base's docs agents read (`pi:<topic>`), for the docs plugin.
 export {
 	readShippedDoc,
@@ -466,7 +470,8 @@ export type ServerRuntime = {
 		recheck(key: PluginRowKey, context: Context): Promise<RecheckAnswer>;
 		/**
 		 * The plugin sources (target §21, "Plugin sources"): the effective list followed, a request read from text, the
-		 * inert preview, and every change of a source after the start through `submit`, at its turn of `change`.
+		 * inert preview (of an install, with all it brings along), and every change of a source after the start through
+		 * `submit` or, all of an install or nothing, `install`, at its turn of `change`.
 		 */
 		readonly sources: PluginSources;
 	};
@@ -590,12 +595,14 @@ export type PluginsView = {
 /**
  * An apply's result: the rollout as Chord gave it (each host's report, the errors), the base files changed since the
  * start (`restartNeeded`, sorted: the page's, the workers' and the server's base; a restart applies them), whether
- * every base was compared, and the apply's record (`ControlPlugins`' `lastApply`, what `pi-roam apply` prints).
+ * every base was compared, the apply's record (`ControlPlugins`' `lastApply`, what `pi-roam apply` prints), and the
+ * plugins whose manifest changed with it (`manifests`: no host reports those, their code may be as it was).
  */
 export type ApplyResult = RolloutResult & {
 	readonly restartNeeded: readonly string[];
 	readonly comparison: BaseComparison;
 	readonly record: ApplyRecord;
+	readonly manifests: readonly PluginName[];
 };
 
 /**
@@ -626,6 +633,8 @@ export type SourcePublished = {
 	readonly published: readonly string[];
 	// A plain array: answered as it is in the change's answer, never copied.
 	readonly outcomes: SourceOutcomeEntry[];
+	/** The switches committed with it (an install turns on what it brings), for the discovery its rollout makes. */
+	readonly switched?: readonly PluginOnOff[];
 };
 
 /**
@@ -830,7 +839,7 @@ export type SwitchAnswer = { readonly ok: boolean; readonly lines: string[] };
 /**
  * One plugin as `pi-roam plugin list` lists it (and the agents' `list` tool): its name, title and description, where it
  * comes from, its switch (`null`: refused or shadowed), its state on the Plugins page (its kind), the plugins it
- * requires and those of them that are off.
+ * requires, those of them that don't run as it needs (`needs`), and what each of those lacks (`lacking`).
  */
 export type PluginListRow = {
 	readonly name: PluginName;
@@ -841,6 +850,7 @@ export type PluginListRow = {
 	readonly state: string;
 	readonly requires: PluginName[];
 	readonly needs: PluginName[];
+	readonly lacking: PluginNeed[];
 };
 
 /** The control plugin's answer to the command `plugin-list`: the rows (`--json`) and the lines it prints. */
